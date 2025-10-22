@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGis系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@latest/Build/Cesium/Widgets/widgets.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0066cc;
+            --primary-dark: #0052a3;
+            --secondary-color: #4caf50;
+            --secondary-dark: #3d8b40;
+            --accent-color: #ff9800;
+            --accent-dark: #e68900;
+            --bg-light: #f8f9fa;
+            --bg-white: #ffffff;
+            --text-dark: #333333;
+            --text-light: #666666;
+            --border-color: #e0e0e0;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            overflow: hidden;
+        }
+
+        header {
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 70px;
+            padding: 0 25px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo i {
+            font-size: 26px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #ff4d4d;
+        }
+
+        .status-dot.active {
+            background-color: #4caf50;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100% - 70px);
+        }
+
+        .left-panel {
+            width: 280px;
+            background: var(--bg-white);
+            border-right: 1px solid var(--border-color);
+            padding: 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .panel-section {
+            margin-bottom: 20px;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--primary-color);
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title i {
+            font-size: 14px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 15px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(to right, var(--primary-color), var(--primary-dark));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(to right, var(--primary-dark), var(--primary-color));
+            box-shadow: 0 4px 8px rgba(0, 102, 204, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(to right, var(--secondary-color), var(--secondary-dark));
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(to right, var(--secondary-dark), var(--secondary-color));
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-accent {
+            background: linear-gradient(to right, var(--accent-color), var(--accent-dark));
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background: linear-gradient(to right, var(--accent-dark), var(--accent-color));
+            box-shadow: 0 4px 8px rgba(255, 152, 0, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn i {
+            font-size: 16px;
+        }
+
+        .center-panel {
+            flex: 1;
+            position: relative;
+            background: #f0f0f0;
+        }
+
+        #cesiumContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        .coordinates-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius);
+            padding: 15px;
+            margin-top: 15px;
+            box-shadow: var(--shadow);
+        }
+
+        .coordinates-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .coordinates-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-size: 13px;
+            margin-bottom: 5px;
+            color: var(--text-light);
+        }
+
+        .input-group input {
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.2);
+        }
+
+        .output-box {
+            background: #f5f5f5;
+            border-radius: 4px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        .current-position {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">
+        <i class="fas fa-globe-americas"></i>
+        <span>WebGis系统</span>
+    </div>
+    <div class="status-indicator">
+        <span>系统状态:</span>
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">未初始化</span>
+    </div>
+</header>
+
+<div class="container">
+    <div class="left-panel">
+        <div class="panel-section">
+            <div class="panel-title">
+                <i class="fas fa-cog"></i>
+                系统控制
+            </div>
+            <div class="btn-group">
+                <button id="btnInit" class="btn btn-primary">
+                    <i class="fas fa-globe"></i>
+                    初始化地球
+                </button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">
+                <i class="fas fa-plane"></i>
+                场景跳转
+            </div>
+            <div class="btn-group">
+                <button id="btnFlyBeijing" class="btn btn-secondary">
+                    <i class="fas fa-landmark"></i>
+                    飞到北京
+                </button>
+                <button id="btnFlyNewYork" class="btn btn-secondary">
+                    <i class="fas fa-city"></i>
+                    飞到纽约
+                </button>
+                <button id="btnFlyMountEverest" class="btn btn-secondary">
+                    <i class="fas fa-mountain"></i>
+                    飞到珠穆朗玛峰
+                </button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">
+                <i class="fas fa-exchange-alt"></i>
+                坐标转换
+            </div>
+            <div class="coordinates-panel">
+                <div class="coordinates-title">输入坐标</div>
+                <div class="coordinates-input">
+                    <div class="input-group">
+                        <label>经度 (°)</label>
+                        <input type="number" id="inputLon" value="116.3914" step="0.0001">
+                    </div>
+                    <div class="input-group">
+                        <label>纬度 (°)</label>
+                        <input type="number" id="inputLat" value="39.905" step="0.0001">
+                    </div>
+                    <div class="input-group">
+                        <label>高度 (m)</label>
+                        <input type="number" id="inputHeight" value="100" step="1">
+                    </div>
+                    <div class="input-group">
+                        <label>笛卡尔 X</label>
+                        <input type="number" id="inputX" value="0" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>笛卡尔 Y</label>
+                        <input type="number" id="inputY" value="0" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>笛卡尔 Z</label>
+                        <input type="number" id="inputZ" value="0" step="0.01">
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button id="btnConvertToCartesian" class="btn btn-accent">
+                        <i class="fas fa-arrow-right"></i>
+                        经纬度 → 笛卡尔坐标
+                    </button>
+                    <button id="btnConvertToLonLat" class="btn btn-accent">
+                        <i class="fas fa-arrow-left"></i>
+                        笛卡尔坐标 → 经纬度
+                    </button>
+                    <button id="btnFlyToInput" class="btn btn-secondary">
+                        <i class="fas fa-location-arrow"></i>
+                        跳转到输入坐标
+                    </button>
+                </div>
+
+                <div class="coordinates-title" style="margin-top: 15px;">转换结果</div>
+                <div class="output-box" id="output"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="center-panel">
+        <div id="cesiumContainer"></div>
+        <div class="current-position" id="currentPosition">
+            当前位置: 未初始化
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/cesium@latest/Build/Cesium/Cesium.js"></script>
+<script>
+    // 全局变量定义
+    let viewer = null;
+    let isInitialized = false;
+
+    // 初始化Cesium三维地球
+    function initCesiumViewer(token) {
+        try {
+            // 设置访问令牌
+            Cesium.Ion.defaultAccessToken = token;
+
+            // 创建三维视图
+            viewer = new Cesium.Viewer('cesiumContainer', {
+                timeline: false,
+                animation: false,
+                baseLayerPicker: true,
+                sceneModePicker: true,
+                homeButton: true,
+                fullscreenButton: true,
+                vrButton: false,
+                geocoder: true,
+                infoBox: false,
+                selectionIndicator: false,
+            });
+
+            // 监听相机位置变化
+            viewer.camera.changed.addEventListener(updateCurrentPosition);
+
+            // 更新初始化状态
+            isInitialized = true;
+            updateStatus(true);
+            console.log("Cesium初始化完成");
+
+            // 更新当前位置显示
+            updateCurrentPosition();
+
+            return viewer;
+        } catch (error) {
+            console.error("Cesium初始化失败:", error);
+            updateStatus(false);
+            alert("Cesium初始化失败，请检查网络连接和访问令牌");
+            return null;
+        }
+    }
+
+    // 跳转到指定位置
+    function flyToLocation(lon, lat, height = 3000000) {
+        if (!viewer || !isInitialized) {
+            alert("请先初始化Cesium！");
+            return;
+        }
+
+        // 执行飞行动画
+        viewer.camera.flyTo({
+            destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
+            duration: 3,
+            orientation: {
+                heading: 0,
+                pitch: Cesium.Math.toRadians(-45),
+                roll: 0
+            }
+        });
+    }
+
+    // 经纬度转笛卡尔坐标
+    function lonLatToCartesian(lon, lat, height = 0) {
+        return Cesium.Cartesian3.fromDegrees(lon, lat, height);
+    }
+
+    // 笛卡尔坐标转经纬度
+    function cartesianToLonLat(cartesian) {
+        const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+        return {
+            lon: Cesium.Math.toDegrees(cartographic.longitude),
+            lat: Cesium.Math.toDegrees(cartographic.latitude),
+            height: cartographic.height
+        };
+    }
+
+    // 更新系统状态显示
+    function updateStatus(initialized) {
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+
+        if (initialized) {
+            statusDot.classList.add('active');
+            statusText.textContent = '已初始化';
+        } else {
+            statusDot.classList.remove('active');
+            statusText.textContent = '未初始化';
+        }
+    }
+
+    // 更新当前位置信息
+    function updateCurrentPosition() {
+        if (!viewer || !isInitialized) return;
+
+        const position = viewer.camera.position;
+        const cartographic = Cesium.Cartographic.fromCartesian(position);
+
+        const lon = Cesium.Math.toDegrees(cartographic.longitude).toFixed(6);
+        const lat = Cesium.Math.toDegrees(cartographic.latitude).toFixed(6);
+        const height = cartographic.height.toFixed(2);
+
+        document.getElementById('currentPosition').textContent =
+            `当前位置: 经度 ${lon}°, 纬度 ${lat}°, 高度 ${height}m`;
+    }
+
+    // 经纬度转笛卡尔坐标
+    function convertToCartesian() {
+        if (!isInitialized) {
+            alert("请先初始化Cesium！");
+            return;
+        }
+
+        const lon = parseFloat(document.getElementById('inputLon').value);
+        const lat = parseFloat(document.getElementById('inputLat').value);
+        const height = parseFloat(document.getElementById('inputHeight').value);
+
+        if (isNaN(lon) || isNaN(lat) || isNaN(height)) {
+            alert("请输入有效的经纬度和高度值！");
+            return;
+        }
+
+        const cartesian = lonLatToCartesian(lon, lat, height);
+
+        document.getElementById('inputX').value = cartesian.x.toFixed(2);
+        document.getElementById('inputY').value = cartesian.y.toFixed(2);
+        document.getElementById('inputZ').value = cartesian.z.toFixed(2);
+
+        document.getElementById('output').innerHTML =
+            `<span style="color: var(--primary-color);">笛卡尔坐标:</span><br>
+                X: ${cartesian.x.toFixed(2)}<br>
+                Y: ${cartesian.y.toFixed(2)}<br>
+                Z: ${cartesian.z.toFixed(2)}`;
+    }
+
+    // 笛卡尔坐标转经纬度
+    function convertToLonLat() {
+        if (!isInitialized) {
+            alert("请先初始化Cesium！");
+            return;
+        }
+
+        const x = parseFloat(document.getElementById('inputX').value);
+        const y = parseFloat(document.getElementById('inputY').value);
+        const z = parseFloat(document.getElementById('inputZ').value);
+
+        if (isNaN(x) || isNaN(y) || isNaN(z)) {
+            alert("请输入有效的笛卡尔坐标值！");
+            return;
+        }
+
+        const cartesian = new Cesium.Cartesian3(x, y, z);
+        const geo = cartesianToLonLat(cartesian);
+
+        document.getElementById('inputLon').value = geo.lon.toFixed(6);
+        document.getElementById('inputLat').value = geo.lat.toFixed(6);
+        document.getElementById('inputHeight').value = geo.height.toFixed(2);
+
+        document.getElementById('output').innerHTML =
+            `<span style="color: var(--secondary-color);">地理坐标:</span><br>
+                经度: ${geo.lon.toFixed(6)}°<br>
+                纬度: ${geo.lat.toFixed(6)}°<br>
+                高度: ${geo.height.toFixed(2)}m`;
+    }
+
+    // 跳转到输入坐标位置
+    function flyToInput() {
+        if (!isInitialized) {
+            alert("请先初始化Cesium！");
+            return;
+        }
+
+        const lon = parseFloat(document.getElementById('inputLon').value);
+        const lat = parseFloat(document.getElementById('inputLat').value);
+        const height = parseFloat(document.getElementById('inputHeight').value);
+
+        if (isNaN(lon) || isNaN(lat) || isNaN(height)) {
+            alert("请输入有效的经纬度和高度值！");
+            return;
+        }
+
+        flyToLocation(lon, lat, height + 1000);
+    }
+
+    // 访问令牌
+    const TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJiMTFjM2I4Mi1mNTZjLTQyMTgtOTdmMC0wZDNiZWMyMmZkNGEiLCJpZCI6MzM3ODA3LCJpYXQiOjE3NTY4ODAxMDR9.xeu92Ggo6HrJIR5TMl8vqTtmsYU1GZxaSIafGUVtK4c";
+
+    // 绑定按钮事件
+    document.getElementById("btnInit").onclick = () => {
+        initCesiumViewer(TOKEN);
+    };
+
+    document.getElementById("btnFlyBeijing").onclick = () => {
+        flyToLocation(116.3914, 39.905, 250000.0);
+    };
+
+    document.getElementById("btnFlyNewYork").onclick = () => {
+        flyToLocation(-74.006, 40.7128, 300000.0);
+    };
+
+    document.getElementById("btnFlyMountEverest").onclick = () => {
+        flyToLocation(86.9250, 27.9881, 20000.0);
+    };
+
+    document.getElementById("btnConvertToCartesian").onclick = convertToCartesian;
+    document.getElementById("btnConvertToLonLat").onclick = convertToLonLat;
+    document.getElementById("btnFlyToInput").onclick = flyToInput;
+
+    // 初始化状态显示
+    updateStatus(false);
+</script>
+</body>
+</html>
